@@ -73,7 +73,15 @@ export const CommandCentreLayout: React.FC = () => {
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30000);
-    return () => clearInterval(timer);
+    const openAuth = () => {
+      setAuthError(null);
+      setAuthModalOpen(true);
+    };
+    window.addEventListener('mediflow:open-auth', openAuth);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('mediflow:open-auth', openAuth);
+    };
   }, []);
 
   const activeEscalationsCount = useMemo(
@@ -450,6 +458,20 @@ export const CommandCentreLayout: React.FC = () => {
             >
               {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
             </button>
+
+            {/* Quick Sign-In Button when unauthenticated */}
+            {isSupabaseConfigured && !authSession.isAuthenticated && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthError(null);
+                  setAuthModalOpen(true);
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#142C45] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#203D58]"
+              >
+                Sign In
+              </button>
+            )}
 
             {/* User Profile */}
             <div className="relative">

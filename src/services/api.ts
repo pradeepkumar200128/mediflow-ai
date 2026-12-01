@@ -147,6 +147,7 @@ export const mediflowApi = {
         if (!res.ok) return null;
         return (await res.json()) as {
           status: string;
+          environment?: string;
           database_mode: string;
           supabase_configured: boolean;
         };

@@ -417,6 +417,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const health = await mediflowApi.system.health();
       if (health && health.status === 'ok') {
         setBackendMode(health.supabase_configured ? 'fastapi-supabase' : 'fastapi-sqlite');
+        const session = await supabaseService.getSession();
+        if (health.environment === 'production' && !session?.access_token) {
+          setDataError('AUTH_REQUIRED');
+          return;
+        }
 
         const [
           patientsRes,
@@ -433,7 +438,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           mediflowApi.patients.list(),
           mediflowApi.appointments.list(),
           mediflowApi.escalations.list(),
-          mediflowApi.audit.list(),
+          mediflowApi.audit.list().catch(() => ({ ok: false, source: 'demo' as const })),
           mediflowApi.notifications.list(),
           mediflowApi.knowledgeBase.list(),
           mediflowApi.system.dashboardOverview(),

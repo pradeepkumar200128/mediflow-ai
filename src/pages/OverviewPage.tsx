@@ -47,6 +47,7 @@ export const OverviewPage: React.FC = () => {
     appointments,
     departments,
     doctors,
+    authSession,
     patients,
     escalations,
     auditLogs,
@@ -66,6 +67,7 @@ export const OverviewPage: React.FC = () => {
   const [opsOverview, setOpsOverview] = useState<HospitalAnalyticsOverview | null>(null);
 
   useEffect(() => {
+    if (dataError === 'AUTH_REQUIRED') return;
     let active = true;
     void (async () => {
       try {
@@ -90,7 +92,7 @@ export const OverviewPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [journeys.length, appointments.length, patients.length, backendMode, opsRange, opsDeptId, opsDocId]);
+  }, [journeys.length, appointments.length, patients.length, backendMode, authSession.isAuthenticated, dataError, opsRange, opsDeptId, opsDocId]);
   const navigate = useNavigate();
 
   const activeEscalations = escalations.filter((e) => e.handoffStatus !== 'Resolved');
@@ -226,11 +228,27 @@ export const OverviewPage: React.FC = () => {
         }
       />
 
-      {dataError && (
+      {(dataError === 'AUTH_REQUIRED' || (!authSession.isAuthenticated && dataError?.toLowerCase().includes('authentication'))) ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#159D98]/40 bg-[#E7F5F2]/80 px-4 py-3 text-xs text-[#142C45] dark:bg-[#159D98]/15 dark:text-slate-100">
+          <div>
+            <p className="font-semibold">Staff Sign-In Required for Live Production Backend Sync</p>
+            <p className="mt-0.5 text-[11px] opacity-85">
+              Production mode requires an authenticated Supabase staff session to access live patient records, analytics, and Gemini Voice AI.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event('mediflow:open-auth'))}
+            className="shrink-0 rounded-lg bg-[#142C45] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#203D58]"
+          >
+            Sign In / Create Account
+          </button>
+        </div>
+      ) : dataError ? (
         <div className="rounded-xl border border-[#D94848]/40 bg-red-50/60 px-4 py-3 text-xs text-[#B91C1C] dark:bg-[#D94848]/15 dark:text-red-200">
           Backend sync warning: {dataError}
         </div>
-      )}
+      ) : null}
 
       {/* 8 KPI Cards */}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
