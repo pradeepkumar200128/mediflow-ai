@@ -1,0 +1,59 @@
+:root {
+  /* Core Brand & Healthcare Palette */
+  --color-navy-primary: #142C45;
+  --color-navy-secondary: #203D58;
+  --color-teal-healthcare: #159D98;
+  --color-teal-hover: #11837F;
+  --color-soft-mint: #E7F5F2;
+  --color-emergency-red: #D94848;
+  --color-warning-amber: #E8A23A;
+
+  /* Light Theme Surfaces (Default) */
+  --bg-canvas: #F5F8FC;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EDF2F8;
+  --bg-elevated: #FFFFFF;
+  --bg-glass: rgba(255, 255, 255, 0.82);
+
+  /* Typography */
+  --text-primary: #172B3A;
+  --text-secondary: #718096;
+  --text-muted: #94A3B8;
+
+  /* Borders */
+  --border-default: #E3EAF0;
+  --border-strong: #CBD5E1;
+
+  /* Semantic Tints */
+  --emergency-soft: rgba(217, 72, 72, 0.10);
+  --amber-soft: rgba(232, 162, 58, 0.12);
+  --teal-soft: rgba(21, 157, 152, 0.10);
+  --navy-soft: rgba(20, 44, 69, 0.06);
+
+  /* Chart Tokens */
+  --chart-grid: #E3EAF0;
+  --chart-tick: #718096;
+}
+
+.dark {
+  --bg-canvas: #0B1522;
+  --bg-surface: #111F30;
+  --bg-subtle: #16283E;
+  --bg-elevated: #182C44;
+  --bg-glass: rgba(17, 31, 48, 0.84);
+
+  --text-primary: #EDF3F9;
+  --text-secondary: #98A8BC;
+  --text-muted: #6C7F96;
+
+  --border-default: #1F354D;
+  --border-strong: #2C4866;
+
+  --emergency-soft: rgba(217, 72, 72, 0.18);
+  --amber-soft: rgba(232, 162, 58, 0.18);
+  --teal-soft: rgba(21, 157, 152, 0.18);
+  --navy-soft: rgba(255, 255, 255, 0.06);
+
+  --chart-grid: #1F354D;
+  --chart-tick: #98A8BC;
+}

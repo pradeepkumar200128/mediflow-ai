@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.vercel/
+.env
+backend/.env
+backend/**/__pycache__/
+backend/secure_storage/
+*.pyc
+*.tsbuildinfo
+mediflow_local.db
+.pytest_cache/
