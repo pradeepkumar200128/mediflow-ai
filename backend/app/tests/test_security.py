@@ -402,3 +402,33 @@ def test_20_pii_masking_applied_for_non_privileged_views(env):
     assert res_rec.status_code == 200
     assert res_rec.json()[0]["phi_masked"] is False
     assert res_rec.json()[0]["masked_phone"].startswith("***-***-")
+
+
+def test_21_public_patient_voice_works_without_admin_login_while_phi_stays_protected(env, monkeypatch):
+    _, client, _ = env
+    settings = get_settings()
+    monkeypatch.setattr(settings, "mediflow_env", "production")
+
+    # Patient/public callers CAN query voice status and use Text Fallback without admin login
+    st = client.get("/api/v1/voice/status")
+    assert st.status_code == 200
+    assert st.json()["public_patient_voice_enabled"] is True
+
+    # Client spoofing verified_patient_id='pat-101' without verifying DOB must have verified_patient_id stripped
+    fb = client.post(
+        "/api/v1/voice/fallback-turn",
+        json={"utterance": "Show my appointments", "verified_patient_id": "pat-101"},
+    )
+    assert fb.status_code == 200
+    assert fb.json().get("verified_patient_id") is None
+
+    # Public patient WebSocket handshake {"type":"auth","mode":"patient"} clears auth check cleanly
+    if not st.json()["gemini_configured"]:
+        with client.websocket_connect("/api/v1/voice/live?language=English") as ws:
+            ws.send_json({"type": "auth", "mode": "patient"})
+            msg = ws.receive_json()
+            assert msg["code"] == "GEMINI_KEY_MISSING"
+
+    # Admin/clinical endpoints STILL require authentication in production
+    assert client.get("/api/v1/patients").status_code == 401
+    assert client.get("/api/v1/analytics/overview").status_code == 401

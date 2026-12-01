@@ -467,7 +467,8 @@ class GeminiLiveRelay:
             try:
                 existing = await asyncio.to_thread(conv_svc.get_conversation_with_messages, conversation_id)
                 if ws_actor and not getattr(ws_actor, "is_staff", True):
-                    if existing.get("patient_id") != getattr(ws_actor, "patient_id", None):
+                    actor_pid = getattr(ws_actor, "patient_id", None)
+                    if not actor_pid or existing.get("patient_id") != actor_pid:
                         raise PermissionError("Unauthorized conversation recovery blocked.")
                 is_resumed = True
                 recovered_patient_id = existing.get("patient_id")

@@ -249,11 +249,17 @@ export class GeminiLiveVoiceClient {
         this.reconnectAttempts = 0;
         try {
           const token = await supabaseService.getAccessToken();
-          if (token && ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: 'auth', token }));
+          if (ws.readyState === WebSocket.OPEN) {
+            if (token) {
+              ws.send(JSON.stringify({ type: 'auth', token }));
+            } else {
+              ws.send(JSON.stringify({ type: 'auth', mode: 'patient' }));
+            }
           }
         } catch {
-          // Non-blocking in local dev fallback
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'auth', mode: 'patient' }));
+          }
         }
         await this.startAudioCapture();
         settled = true;

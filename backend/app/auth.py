@@ -172,10 +172,40 @@ def get_current_actor(
     )
 
 
-async def authenticate_websocket(websocket: WebSocket, db: DatabaseManager) -> AuthActor:
+def get_optional_actor(
+    authorization: Optional[str] = Header(default=None),
+    x_demo_role: Optional[str] = Header(default=None),
+    x_demo_user_id: Optional[str] = Header(default=None),
+    x_demo_patient_id: Optional[str] = Header(default=None),
+    x_demo_doctor_id: Optional[str] = Header(default=None),
+    db: DatabaseManager = Depends(get_db),
+) -> Optional[AuthActor]:
+    """
+    Returns an AuthActor if valid Bearer auth (or local dev demo headers) is provided.
+    Returns None in production when Authorization is omitted (for public patient reception endpoints),
+    while still rejecting malformed or invalid Bearer tokens with 401.
+    """
+    settings = get_settings()
+    if authorization is not None or settings.mediflow_env != "production":
+        return get_current_actor(
+            authorization=authorization,
+            x_demo_role=x_demo_role,
+            x_demo_user_id=x_demo_user_id,
+            x_demo_patient_id=x_demo_patient_id,
+            x_demo_doctor_id=x_demo_doctor_id,
+            db=db,
+        )
+    return None
+
+
+async def authenticate_websocket(
+    websocket: WebSocket,
+    db: DatabaseManager,
+    allow_public_patient: bool = False,
+) -> AuthActor:
     """
     Authenticate WebSocket connections via Authorization header, initial JSON auth frame,
-    or dev demo headers when not running in production.
+    public patient reception handshake (when explicitly allowed), or dev demo headers.
     Never accepts tokens in URL query parameters.
     """
     import asyncio
@@ -203,7 +233,7 @@ async def authenticate_websocket(websocket: WebSocket, db: DatabaseManager) -> A
         )
 
     await websocket.accept()
-    # Allow client (especially browsers where headers cannot be customized) to send {"type": "auth", "token": ...} as initial frame
+    # Allow client (especially browsers where headers cannot be customized) to send {"type": "auth", ...} as initial frame
     try:
         raw_first = await asyncio.wait_for(websocket.receive_text(), timeout=0.3 if settings.mediflow_env != "production" else 1.2)
         msg = json.loads(raw_first)
@@ -211,6 +241,14 @@ async def authenticate_websocket(websocket: WebSocket, db: DatabaseManager) -> A
             tok = str(msg.get("token") or "").strip()
             if tok:
                 return resolve_bearer_token(tok, db)
+            if allow_public_patient and str(msg.get("mode") or "").lower() == "patient":
+                return AuthActor(
+                    user_id="public-patient-caller",
+                    email="patient.caller@public.mediflow",
+                    role="patient",
+                    full_name="Patient Caller",
+                    patient_id=None,
+                )
             await websocket.close(code=1008, reason="Empty WebSocket auth token.")
             raise PermissionError("Empty WebSocket auth token")
     except PermissionError:

@@ -66,6 +66,7 @@ export const LiveVoicePage: React.FC = () => {
   const {
     voiceSession,
     setVoiceSession,
+    authSession,
     patients,
     journeys,
     refreshData,
@@ -104,13 +105,19 @@ export const LiveVoicePage: React.FC = () => {
   useEffect(() => {
     setVoiceSession((prev) => ({
       ...prev,
+      patientId: undefined,
+      patientName: 'Unverified Caller',
+      mrn: undefined,
+      verificationStatus: 'Pending Verification',
+      intent: 'General Reception',
+      aiSummary: 'Awaiting caller request or date-of-birth verification.',
       state: 'idle',
       durationSeconds: 0,
       transcript: [
         {
           id: 'tr-init',
           speaker: 'system',
-          text: 'Voice console initialized. Start Live Voice Session (requires microphone + backend GEMINI_API_KEY) or use Text Receptionist Fallback below.',
+          text: 'Voice console initialized. Start Live Voice Session (available for patients and staff) or use Text Receptionist Fallback below.',
           timestamp: new Date().toTimeString().slice(0, 8),
         },
       ],
@@ -132,7 +139,7 @@ export const LiveVoicePage: React.FC = () => {
     return () => {
       clientRef.current?.disconnect();
     };
-  }, [setVoiceSession]);
+  }, [setVoiceSession, authSession.isAuthenticated]);
 
   // Duration ticker while live call is active
   useEffect(() => {
