@@ -275,8 +275,10 @@ class TextFallbackReceptionist:
             docs = slots.get("doctors") or []
             if docs:
                 summary_lines = [
-                    f"{d['doctor_name']} ({d['department_name']}, {d['room']}): {', '.join(d['available_slots'][:3])}"
-                    for d in docs[:3]
+                    f"{d['doctor_name']} ({d['department_name']}, {d['room']}): "
+                    f"{', '.join(d['available_slots'][:3] + (d['available_slots'][-2:] if len(d['available_slots']) > 5 else d['available_slots'][3:]))}"
+                    for d in docs[:4]
+                    if d.get("available_slots")
                 ]
                 if language == "Hindi":
                     reply = "उपलब्ध अपॉइंटमेंट स्लॉट: " + " | ".join(summary_lines) + "। कृपया बताएं कि आप नए मरीज हैं या पहले आ चुके हैं, और किस स्लॉट की पुष्टि करें?"

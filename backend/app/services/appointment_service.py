@@ -1,3 +1,4 @@
+import re
 import sqlite3
 from typing import Any, Dict, List, Optional
 from fastapi import HTTPException, status
@@ -11,6 +12,60 @@ STANDARD_SLOTS = [
     "09:00 AM", "09:30 AM", "10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM",
     "01:00 PM", "01:30 PM", "02:00 PM", "02:30 PM", "03:00 PM", "03:30 PM", "04:00 PM",
 ]
+
+
+def _parse_hhmm_ampm(raw: str) -> Optional[int]:
+    m = re.match(r"^\s*(\d{1,2}):(\d{2})\s*([AP]M)\s*$", raw.strip(), re.IGNORECASE)
+    if not m:
+        return None
+    hh = int(m.group(1))
+    mm = int(m.group(2))
+    ampm = m.group(3).upper()
+    if hh == 12:
+        hh = 0
+    if ampm == "PM":
+        hh += 12
+    return hh * 60 + mm
+
+
+def _format_minutes_ampm(total_minutes: int) -> str:
+    hh24 = (total_minutes // 60) % 24
+    mm = total_minutes % 60
+    ampm = "AM" if hh24 < 12 else "PM"
+    hh12 = hh24 % 12
+    if hh12 == 0:
+        hh12 = 12
+    return f"{hh12:02d}:{mm:02d} {ampm}"
+
+
+def slots_for_doctor(schedule_summary: Optional[str], duration_minutes: int = 30) -> List[str]:
+    """Generate real appointment slots matching a doctor's shift schedule (including evening/night slots up to 08:00 PM)."""
+    matches = re.findall(r"\d{1,2}:\d{2}\s*[AP]M", str(schedule_summary or ""), re.IGNORECASE)
+    if len(matches) < 2:
+        return list(STANDARD_SLOTS)
+
+    start_min = _parse_hhmm_ampm(matches[0])
+    end_min = _parse_hhmm_ampm(matches[1])
+    if start_min is None or end_min is None or end_min <= start_min:
+        return list(STANDARD_SLOTS)
+
+    step = int(duration_minutes or 30)
+    if step not in (15, 20, 30, 45, 60):
+        step = 30
+
+    # Evening/night shifts ending at or after 06:00 PM allow booking right up to 08:00 PM inclusive
+    last_slot_min = min(end_min, 20 * 60) if end_min >= 18 * 60 else (end_min - step)
+    skip_lunch = start_min <= 10 * 60 and end_min >= 16 * 60
+
+    slots: List[str] = []
+    cur = start_min
+    while cur <= last_slot_min:
+        if skip_lunch and (12 * 60 + 30) <= cur < (13 * 60):
+            cur += step
+            continue
+        slots.append(_format_minutes_ampm(cur))
+        cur += step
+    return slots or list(STANDARD_SLOTS)
 
 
 class AppointmentService:
@@ -109,10 +164,12 @@ class AppointmentService:
                 or []
             )
             booked = {r["appointment_time"] for r in booked_rows}
-            available = [s for s in STANDARD_SLOTS if s not in booked]
+            doc_slots = slots_for_doctor(doc.get("schedule_summary"), doc.get("consultation_duration", 30))
+            available = [s for s in doc_slots if s not in booked]
             return {
                 "doctor_id": doctor_id,
                 "doctor_name": doc["full_name"],
+                "schedule_summary": doc.get("schedule_summary"),
                 "date": appointment_date,
                 "booked_slots": sorted(booked),
                 "available_slots": available,
@@ -132,10 +189,12 @@ class AppointmentService:
                 (doctor_id, appointment_date),
             ).fetchall()
             booked = {r["appointment_time"] for r in rows}
-            available = [s for s in STANDARD_SLOTS if s not in booked]
+            doc_slots = slots_for_doctor(doc["schedule_summary"], doc["consultation_duration"])
+            available = [s for s in doc_slots if s not in booked]
             return {
                 "doctor_id": doctor_id,
                 "doctor_name": doc["full_name"],
+                "schedule_summary": doc["schedule_summary"],
                 "date": appointment_date,
                 "booked_slots": sorted(booked),
                 "available_slots": available,

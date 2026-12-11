@@ -435,12 +435,20 @@ export const AppointmentsPage: React.FC = () => {
             <label className="block font-semibold text-ink-primary">Physician &amp; Department</label>
             <select
               value={bookingForm.doctorId}
-              onChange={(e) => setBookingForm({ ...bookingForm, doctorId: e.target.value })}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                const nextDoc = doctors.find((d) => d.id === nextId);
+                setBookingForm({
+                  ...bookingForm,
+                  doctorId: nextId,
+                  timeSlot: nextDoc?.availableSlots?.[0] || bookingForm.timeSlot,
+                });
+              }}
               className="mt-1 h-9 w-full rounded-lg border border-line bg-canvas px-3 text-xs text-ink-primary focus:border-[#159D98] focus:outline-none"
             >
               {doctors.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {d.name} · {d.departmentName} ({d.room})
+                  {d.name} · {d.departmentName} ({d.scheduleSummary})
                 </option>
               ))}
             </select>
@@ -463,7 +471,11 @@ export const AppointmentsPage: React.FC = () => {
                 className="mt-1 h-9 w-full rounded-lg border border-line bg-canvas px-3 text-xs text-ink-primary focus:border-[#159D98] focus:outline-none"
               >
                 {Array.from(
-                  new Set([bookingForm.timeSlot, ...(selectedDoctorForBooking?.availableSlots || [])])
+                  new Set(
+                    selectedDoctorForBooking?.availableSlots?.length
+                      ? selectedDoctorForBooking.availableSlots
+                      : [bookingForm.timeSlot]
+                  )
                 ).map((slot) => (
                   <option key={slot} value={slot}>
                     {slot}
@@ -542,10 +554,16 @@ export const AppointmentsPage: React.FC = () => {
                 <label className="block font-semibold text-ink-primary">New Time Slot</label>
                 <input
                   type="text"
+                  list="reschedule-slots-list"
                   value={editingApt.timeSlot}
                   onChange={(e) => setEditingApt({ ...editingApt, timeSlot: e.target.value })}
                   className="mt-1 h-9 w-full rounded-lg border border-line bg-canvas px-3 text-xs text-ink-primary focus:border-[#159D98] focus:outline-none"
                 />
+                <datalist id="reschedule-slots-list">
+                  {(doctors.find((d) => d.id === editingApt.doctorId)?.availableSlots || []).map((slot) => (
+                    <option key={slot} value={slot} />
+                  ))}
+                </datalist>
               </div>
             </div>
             <div>

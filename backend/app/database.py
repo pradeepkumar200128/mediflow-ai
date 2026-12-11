@@ -415,6 +415,12 @@ class DatabaseManager:
             ("doc-4", "Dr. Samuel Okafor", "General & Developmental Pediatrics", "dept-peds", "12 yrs", 30, "Available", "Suite 112-F", json.dumps(["English", "Yoruba"]), 18, "Mon–Sat · 08:30 AM – 05:30 PM", now),
             ("doc-5", "Dr. Hannah Lindqvist", "Pulmonary Hypertension & Asthma Care", "dept-pulm", "15 yrs", 30, "On Rounds", "Suite 319-B", json.dumps(["English", "Swedish"]), 12, "Tue–Fri · 09:00 AM – 04:30 PM", now),
             ("doc-6", "Dr. David Chen", "Preventive & Chronic Care Medicine", "dept-genmed", "9 yrs", 30, "Available", "Suite 104-P", json.dumps(["English", "Mandarin", "Cantonese"]), 20, "Mon–Fri · 08:00 AM – 05:00 PM", now),
+            ("doc-7", "Dr. Ananya Kulkarni", "Non-Invasive Cardiac Imaging & Evening Clinic", "dept-card", "10 yrs", 30, "Available", "Suite 406-B", json.dumps(["English", "Kannada", "Hindi"]), 14, "Mon–Sat · 02:00 PM – 08:00 PM", now),
+            ("doc-8", "Dr. Vikramaditya Rao", "Evening Urgent Care & Night OPD Medicine", "dept-genmed", "12 yrs", 30, "Available", "Suite 108-P", json.dumps(["English", "Kannada", "Telugu", "Hindi"]), 16, "Daily · 04:00 PM – 08:00 PM", now),
+            ("doc-9", "Dr. Meera Subramanian", "After-School & Evening Pediatrics", "dept-peds", "11 yrs", 30, "Available", "Suite 115-F", json.dumps(["English", "Tamil", "Kannada"]), 14, "Mon–Sat · 03:00 PM – 08:00 PM", now),
+            ("doc-10", "Dr. Rohan Deshmukh", "Evening Orthopedics & Fracture Clinic", "dept-ortho", "13 yrs", 30, "Available", "Suite 212-S", json.dumps(["English", "Hindi", "Marathi"]), 14, "Tue–Sun · 01:00 PM – 08:00 PM", now),
+            ("doc-11", "Dr. Sofia Al-Mansoor", "Early Morning Neuro-Migraine & Epilepsy Clinic", "dept-neuro", "10 yrs", 30, "Available", "Suite 618-A", json.dumps(["English", "Arabic"]), 14, "Mon–Fri · 07:30 AM – 01:30 PM", now),
+            ("doc-12", "Dr. Kabir Malhotra", "Sleep Apnea & Night Respiratory Care", "dept-pulm", "12 yrs", 30, "Available", "Suite 322-B", json.dumps(["English", "Hindi", "Punjabi"]), 14, "Mon–Sat · 12:00 PM – 08:00 PM", now),
         ]
         conn.executemany(
             """INSERT INTO doctors (id, full_name, specialization, department_id, experience, consultation_duration, availability_status, room, languages, daily_capacity, schedule_summary, created_at)

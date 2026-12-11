@@ -557,7 +557,7 @@ class HospitalVoiceToolbox:
                 "department": doc.get("department_name"),
                 "doctor": doc["full_name"],
                 "appointment_date": date_str,
-                "available_slots": avail.get("available_slots", [])[:6],
+                "available_slots": avail.get("available_slots", [])[:14],
             }
         )
         self.ctx.transition("slot_selection")
@@ -569,7 +569,7 @@ class HospitalVoiceToolbox:
         if not docs:
             return {"error": f"No doctors found for department '{department_name}'."}
         slots_by_doctor = []
-        for d in docs[:4]:
+        for d in docs[:6]:
             avail = self.apt_svc.get_doctor_availability(d["id"], date_str)
             slots_by_doctor.append(
                 {
@@ -577,7 +577,8 @@ class HospitalVoiceToolbox:
                     "doctor_name": d["full_name"],
                     "department_name": d.get("department_name"),
                     "room": d.get("room"),
-                    "available_slots": avail["available_slots"][:6],
+                    "schedule_summary": d.get("schedule_summary"),
+                    "available_slots": avail["available_slots"][:14],
                 }
             )
         if department_name:

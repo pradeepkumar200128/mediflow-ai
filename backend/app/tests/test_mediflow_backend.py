@@ -304,3 +304,43 @@ def test_14_15_dashboard_statistics_and_audit_trail(client: TestClient):
     audit_res = client.get("/api/v1/audit", headers=STAFF_HEADERS)
     assert audit_res.status_code == 200
     assert len(audit_res.json()) >= 1
+
+
+def test_16_varied_shift_doctors_and_night_8pm_slots(client: TestClient):
+    docs_res = client.get("/api/v1/doctors", headers=STAFF_HEADERS)
+    assert docs_res.status_code == 200
+    docs = docs_res.json()
+    assert len(docs) >= 12
+
+    # Evening/Night Clinic doctor (Dr. Vikramaditya Rao) must expose night slots up to 08:00 PM
+    avail_res = client.get(
+        "/api/v1/appointments/availability/doc-8?date=2026-12-18",
+        headers=RECEPTIONIST_HEADERS,
+    )
+    assert avail_res.status_code == 200
+    slots = avail_res.json()["available_slots"]
+    assert "04:00 PM" in slots
+    assert "06:30 PM" in slots
+    assert "07:30 PM" in slots
+    assert "08:00 PM" in slots
+
+    # Booking an 08:00 PM night slot succeeds and removes it from availability
+    book_night = client.post(
+        "/api/v1/appointments",
+        headers=RECEPTIONIST_HEADERS,
+        json={
+            "patient_id": "pat-101",
+            "doctor_id": "doc-8",
+            "appointment_date": "2026-12-18",
+            "appointment_time": "08:00 PM",
+            "appointment_type": "Urgent Slot",
+            "booking_source": "MediFlow Voice AI",
+            "notes": "Night clinic consultation",
+        },
+    )
+    assert book_night.status_code == 201
+    avail_after = client.get(
+        "/api/v1/appointments/availability/doc-8?date=2026-12-18",
+        headers=RECEPTIONIST_HEADERS,
+    ).json()["available_slots"]
+    assert "08:00 PM" not in avail_after

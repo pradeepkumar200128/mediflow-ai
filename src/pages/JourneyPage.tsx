@@ -1762,7 +1762,19 @@ export const JourneyPage: React.FC = () => {
                   onChange={(e) => setFuTime(e.target.value)}
                   className="mt-1 h-9 w-full rounded-lg border border-line bg-canvas px-2 text-xs"
                 >
-                  {['09:00 AM', '10:30 AM', '11:30 AM', '02:00 PM', '03:30 PM', '04:30 PM'].map((t) => (
+                  {[
+                    '08:00 AM',
+                    '09:00 AM',
+                    '10:30 AM',
+                    '11:30 AM',
+                    '02:00 PM',
+                    '03:30 PM',
+                    '04:30 PM',
+                    '05:30 PM',
+                    '06:30 PM',
+                    '07:30 PM',
+                    '08:00 PM',
+                  ].map((t) => (
                     <option key={t} value={t}>
                       {t}
                     </option>

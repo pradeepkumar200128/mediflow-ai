@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.auth import AuthActor, get_current_actor
 from app.database import DatabaseManager, get_db, today_date_iso
-from app.services.appointment_service import STANDARD_SLOTS
+from app.services.appointment_service import slots_for_doctor
 
 router = APIRouter(tags=["Departments & Doctors"])
 
@@ -95,12 +95,13 @@ def list_doctors(
                 if a.get("doctor_id") == r["id"] and a.get("appointment_status") not in ("cancelled", "no_show")
             }
             dept = r.get("departments") or {}
+            doc_slots = slots_for_doctor(r.get("schedule_summary"), r.get("consultation_duration", 30))
             enriched.append(
                 {
                     **r,
                     "department_name": dept.get("department_name", "General"),
                     "booked_today": len(booked_slots),
-                    "available_slots": [s for s in STANDARD_SLOTS if s not in booked_slots][:5],
+                    "available_slots": [s for s in doc_slots if s not in booked_slots][:14],
                 }
             )
         return enriched
@@ -118,7 +119,19 @@ def list_doctors(
     sql += " ORDER BY d.full_name"
     with db.read_conn() as conn:
         rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
+        apts = conn.execute(
+            "SELECT doctor_id, appointment_time, appointment_status FROM appointments WHERE appointment_date = ?",
+            (today,),
+        ).fetchall()
         for r in rows:
             if isinstance(r.get("languages"), str):
                 r["languages"] = json.loads(r["languages"])
+            booked_slots = {
+                a["appointment_time"]
+                for a in apts
+                if a["doctor_id"] == r["id"] and a["appointment_status"] not in ("cancelled", "no_show")
+            }
+            doc_slots = slots_for_doctor(r.get("schedule_summary"), r.get("consultation_duration", 30))
+            r["booked_today"] = len(booked_slots)
+            r["available_slots"] = [s for s in doc_slots if s not in booked_slots][:14]
         return rows
